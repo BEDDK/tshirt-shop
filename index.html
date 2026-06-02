@@ -30,14 +30,7 @@
             flex-wrap: wrap;
             gap: 1rem;
         }
-        .header h1 {
-            font-size: 1.8rem;
-            font-weight: 600;
-            background: linear-gradient(135deg, #1e293b, #2d3a4f);
-            background-clip: text;
-            -webkit-background-clip: text;
-            color: transparent;
-        }
+        .header h1 { font-size: 1.8rem; font-weight: 600; background: linear-gradient(135deg, #1e293b, #2d3a4f); background-clip: text; -webkit-background-clip: text; color: transparent; }
         .cart-icon {
             background: white;
             padding: 0.5rem 1rem;
@@ -196,6 +189,7 @@
             padding: 2rem;
             background: white;
             border-radius: 1.5rem;
+            color: #64748b;
         }
         .form-section {
             margin-top: 2rem;
@@ -308,15 +302,16 @@
                 <select id="productColor" required><option value="">Цвет *</option><option>Белый</option><option>Черный</option><option>Синий</option><option>Красный</option><option>Зеленый</option><option>Желтый</option></select>
                 <select id="productMaterial" required><option value="">Материал *</option><option>Хлопок</option><option>Полиэстер</option><option>Трикотаж</option><option>Лен</option></select>
                 <select id="productCountry" required><option value="">Страна *</option><option>Россия</option><option>Китай</option><option>Бангладеш</option><option>Турция</option><option>Индия</option></select>
-                <select id="productBadge"><option value="">Бейдж</option><option value="Хит">🔥 Хит</option><option value="Новинка">✨ Новинка</option></select>
-                <input type="number" id="productPrice" placeholder="Цена (₽) *" required step="100" min="100">
+                <select id="productBadge"><option value="">Бейдж</option><option value="Хит">Хит</option><option value="Новинка">Новинка</option></select>
+                <!-- Цена: убрали step=100 и min=100, теперь любое число -->
+                <input type="number" id="productPrice" placeholder="Цена (₽) *" required>
                 <input type="text" id="productImage" placeholder="URL картинки">
             </div>
             <button type="submit" style="width:100%">Добавить</button>
             <div id="formMessage" class="status-message" style="margin-top: 0.8rem; display: none;"></div>
         </form>
     </div>
-    <footer>Устанавливаемое PWA • Работает офлайн • Кнопка «Сбросить каталог» восстанавливает 12 товаров</footer>
+    <footer>Устанавливаемое PWA • Работает офлайн</footer>
 </div>
 <div id="cartModal" class="cart-modal">
     <div class="cart-modal-content">
@@ -389,7 +384,7 @@
         setTimeout(() => toast.remove(), 2000);
     }
     
-    // ---------- НОВЫЕ ЗАБИВОЧНЫЕ ФУТБОЛКИ (12 штук) ----------
+    // ---------- НАЧАЛЬНЫЕ ТОВАРЫ (12 штук) ----------
     const defaultProducts = [
         { id: "local1", name: "Классическая белая", size: "M", color: "Белый", material: "Хлопок", country: "Россия", badge: "Новинка", price: 1990, image: "" },
         { id: "local2", name: "Спортивная синяя", size: "L", color: "Синий", material: "Полиэстер", country: "Китай", badge: "Хит", price: 2490, image: "" },
@@ -412,7 +407,10 @@
     }
     function displayProducts(products) {
         const container = document.getElementById('productsContainer');
-        if (!products.length) { container.innerHTML = `<div class="no-results">😕 Ничего не найдено</div>`; return; }
+        if (!products.length) {
+            container.innerHTML = `<div class="no-results">Ничего не найдено. Попробуйте изменить фильтры.</div>`;
+            return;
+        }
         container.innerHTML = products.map(p => {
             const imgSrc = p.image && p.image.trim() ? p.image : getTshirtSvg(p.color);
             const badgeHtml = p.badge ? `<span class="badge ${p.badge === 'Хит' ? 'hot' : 'new'}">${p.badge}</span>` : '';
@@ -450,26 +448,20 @@
     function resetFilters() { document.getElementById('filterSize').value = ''; document.getElementById('filterColor').value = ''; document.getElementById('filterMaterial').value = ''; document.getElementById('filterCountry').value = ''; applyFilters(); }
     function escapeHtml(str) { if(!str) return ''; return str.replace(/[&<>]/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;'})[m]); }
     
-    // ---------- ФУНКЦИЯ СБРОСА КАТАЛОГА (принудительно 12 товаров) ----------
+    // Функция сброса каталога
     async function resetCatalogToDefault() {
-        if (!confirm("ВНИМАНИЕ! Это действие заменит весь каталог на начальные 12 товаров. Все добавленные вами товары будут удалены. Продолжить?")) return;
+        if (!confirm("ВНИМАНИЕ! Это действие заменит весь каталог на начальные 12 товаров. Продолжить?")) return;
         if (useFirebase && firebaseInitialized && db) {
-            // Если в облачном режиме – нужно удалить все документы и залить defaultProducts
             try {
                 const { collection, getDocs, deleteDoc, doc, addDoc } = await import("https://www.gstatic.com/firebasejs/9.22.1/firebase-firestore.js");
                 const colRef = collection(db, "tshirts");
                 const snapshot = await getDocs(colRef);
-                // Удаляем все существующие документы
-                for (const docSnap of snapshot.docs) {
-                    await deleteDoc(doc(db, "tshirts", docSnap.id));
-                }
-                // Добавляем 12 новых товаров (без id, пусть Firebase сам генерирует)
+                for (const docSnap of snapshot.docs) await deleteDoc(doc(db, "tshirts", docSnap.id));
                 for (const prod of defaultProducts) {
                     const { id, ...prodWithoutId } = prod;
                     await addDoc(colRef, prodWithoutId);
                 }
                 showMessage("Каталог сброшен к 12 товарам (облако)", "success");
-                // Данные обновятся через onSnapshot автоматически
             } catch(e) {
                 console.error(e);
                 showMessage("Ошибка сброса в облаке, выполняю локальный сброс", "error");
@@ -479,15 +471,14 @@
             resetLocalCatalog();
         }
     }
-    
     function resetLocalCatalog() {
-        tshirtsDatabase = JSON.parse(JSON.stringify(defaultProducts)); // полная копия
+        tshirtsDatabase = JSON.parse(JSON.stringify(defaultProducts));
         saveToLocalStorage();
         applyFilters();
         showMessage("Каталог сброшен к 12 начальным товарам (локально)", "success");
     }
     
-    // ---------- Firebase config (опционально) ----------
+    // Firebase config
     const firebaseConfig = {
   apiKey: "AIzaSyC-yGtsHWgYWistUj1W2Q_NA0QlahBb0to",
   authDomain: "tshirt-shop-620cf.firebaseapp.com",
@@ -523,13 +514,8 @@
         if (stored) {
             try { 
                 const parsed = JSON.parse(stored);
-                // Если в localStorage меньше 10 товаров (явно старые данные), перезаписываем дефолтными
-                if (parsed.length < 10) {
-                    tshirtsDatabase = JSON.parse(JSON.stringify(defaultProducts));
-                    saveToLocalStorage();
-                } else {
-                    tshirtsDatabase = parsed;
-                }
+                if (parsed.length < 10) tshirtsDatabase = JSON.parse(JSON.stringify(defaultProducts));
+                else tshirtsDatabase = parsed;
             } catch(e) { tshirtsDatabase = JSON.parse(JSON.stringify(defaultProducts)); }
         } else {
             tshirtsDatabase = JSON.parse(JSON.stringify(defaultProducts));
@@ -557,9 +543,9 @@
         const material = document.getElementById('productMaterial').value;
         const country = document.getElementById('productCountry').value;
         const badge = document.getElementById('productBadge').value;
-        const price = parseInt(document.getElementById('productPrice').value);
+        const price = parseFloat(document.getElementById('productPrice').value);
         const image = document.getElementById('productImage').value.trim();
-        if (!name || !size || !color || !material || !country || !price) { showMessage("Заполните все поля!", "error"); return; }
+        if (!name || !size || !color || !material || !country || isNaN(price) || price <= 0) { showMessage("Заполните все поля корректно!", "error"); return; }
         await addProduct({ name, size, color, material, country, badge, price, image });
         document.getElementById('addProductForm').reset();
         if(!useFirebase) applyFilters();
