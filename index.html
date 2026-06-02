@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#3b82f6">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Футболки">
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/png" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%233b82f6'/%3E%3Ctext x='50' y='67' font-size='50' text-anchor='middle' fill='white'%3E👕%3C/text%3E%3C/svg%3E">
+    <title>Магазин футболок | PWA</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+            background: #f5f7fb;
+            color: #1e293b;
+            line-height: 1.5;
+            padding: 1rem;
+            padding-top: env(safe-area-inset-top);
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+        .container { max-width: 1400px; margin: 0 auto; }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+        .header h1 {
+            font-size: 1.8rem;
+            font-weight: 600;
+            background: linear-gradient(135deg, #1e293b, #2d3a4f);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+        }
+        .cart-icon {
+            background: white;
+            padding: 0.5rem 1rem;
+            border-radius: 2rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+            transition: 0.2s;
+        }
+        .cart-icon:hover { background: #eef2ff; transform: scale(1.02); }
+        .cart-count {
+            background: #3b82f6;
+            color: white;
+            border-radius: 30px;
+            padding: 0.2rem 0.6rem;
+            font-size: 0.75rem;
+            font-weight: bold;
+        }
+        .dashboard {
+            display: grid;
+            grid-template-columns: 280px 1fr;
+            gap: 1.5rem;
+            align-items: start;
+        }
+        .filters-panel {
+            background: white;
+            border-radius: 1.5rem;
+            padding: 1.2rem;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.05);
+            position: sticky;
+            top: 1rem;
+        }
+        .filters-panel h2 {
+            font-size: 1.2rem;
+            margin-bottom: 1rem;
+            border-bottom: 2px solid #eef2ff;
+            padding-bottom: 0.5rem;
+        }
+        .filter-group { margin-bottom: 1rem; }
+        .filter-group label {
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            color: #64748b;
+            display: block;
+            margin-bottom: 0.3rem;
+        }
+        select, input {
+            width: 100%;
+            padding: 0.6rem;
+            border: 1px solid #e2e8f0;
+            border-radius: 0.75rem;
+            font-size: 0.85rem;
+        }
+        .filter-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-top: 1rem;
+        }
+        button {
+            background: #3b82f6;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 2rem;
+            font-weight: 500;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: 0.2s;
+            color: white;
+            white-space: nowrap;
+        }
+        button:hover { background: #2563eb; transform: translateY(-2px); }
+        .btn-secondary {
+            background: #f1f5f9;
+            color: #1e293b;
+            border: 1px solid #e2e8f0;
+        }
+        .btn-reset-catalog {
+            background: #ef4444;
+            color: white;
+        }
+        .btn-reset-catalog:hover { background: #dc2626; }
+        .products-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 1.2rem;
+        }
+        .product-card {
+            background: white;
+            border-radius: 1.2rem;
+            overflow: hidden;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            transition: 0.2s;
+            position: relative;
+        }
+        .product-card:hover { transform: translateY(-6px); box-shadow: 0 20px 25px -12px rgba(0,0,0,0.1); }
+        .card-image {
+            background: #f8fafc;
+            height: 180px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+        .card-image img { max-width: 80%; max-height: 140px; object-fit: contain; }
+        .card-content { padding: 0.8rem 1rem 1rem; }
+        .card-title {
+            font-weight: 700;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 1rem;
+        }
+        .badge {
+            font-size: 0.6rem;
+            padding: 0.2rem 0.5rem;
+            border-radius: 1rem;
+            background: #fef3c7;
+            color: #b45309;
+        }
+        .badge.hot { background: #fee2e2; color: #b91c1c; }
+        .badge.new { background: #dcfce7; color: #15803d; }
+        .details {
+            font-size: 0.7rem;
+            color: #475569;
+            margin: 0.5rem 0;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.4rem;
+        }
+        .details span { background: #f1f5f9; padding: 0.2rem 0.5rem; border-radius: 1rem; }
+        .price { font-weight: bold; margin: 0.5rem 0; font-size: 1rem; }
+        .card-buttons { display: flex; gap: 0.5rem; }
+        .buy-btn { background: #22c55e; flex: 1; text-align: center; padding: 0.4rem; }
+        .delete-btn {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            background: rgba(0,0,0,0.5);
+            width: 28px;
+            height: 28px;
+            border-radius: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8rem;
+            padding: 0;
+        }
+        .delete-btn:hover { background: #ef4444; }
+        .no-results {
+            text-align: center;
+            grid-column: 1 / -1;
+            padding: 2rem;
+            background: white;
+            border-radius: 1.5rem;
+        }
+        .form-section {
+            margin-top: 2rem;
+            background: white;
+            border-radius: 1.5rem;
+            padding: 1.2rem;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.05);
+        }
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 0.8rem;
+            margin-bottom: 1rem;
+        }
+        .cart-modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            backdrop-filter: blur(4px);
+            align-items: center;
+            justify-content: center;
+        }
+        .cart-modal-content {
+            background: white;
+            max-width: 500px;
+            width: 90%;
+            border-radius: 1.5rem;
+            padding: 1.2rem;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        .cart-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.6rem 0;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .cart-item-controls button {
+            padding: 0.2rem 0.5rem;
+            font-size: 0.8rem;
+        }
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #1e293b;
+            color: white;
+            padding: 0.6rem 1rem;
+            border-radius: 2rem;
+            z-index: 1100;
+            animation: fadeOut 2s ease;
+        }
+        @keyframes fadeOut {
+            0% { opacity: 0; transform: translateX(-50%) translateY(20px); }
+            10% { opacity: 1; transform: translateX(-50%) translateY(0); }
+            90% { opacity: 1; transform: translateX(-50%) translateY(0); }
+            100% { opacity: 0; transform: translateX(-50%) translateY(20px); }
+        }
+        @media (max-width: 768px) {
+            .dashboard { grid-template-columns: 1fr; }
+            .filters-panel { position: relative; top: 0; }
+            .filter-buttons button { white-space: normal; font-size: 0.75rem; padding: 0.4rem 0.8rem; }
+        }
+        footer {
+            text-align: center;
+            margin-top: 2rem;
+            font-size: 0.7rem;
+            color: #94a3b8;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>👕 Футболки</h1>
+        <div class="cart-icon" id="cartIcon">
+            <span>🛒</span>
+            <span class="cart-count" id="cartCount">0</span>
+        </div>
+    </div>
+    <div class="dashboard">
+        <aside class="filters-panel">
+            <h2>🔍 Фильтры</h2>
+            <div class="filter-group"><label>Размер</label><select id="filterSize"><option value="">Все</option><option>S</option><option>M</option><option>L</option><option>XL</option></select></div>
+            <div class="filter-group"><label>Цвет</label><select id="filterColor"><option value="">Все</option><option>Белый</option><option>Черный</option><option>Синий</option><option>Красный</option><option>Зеленый</option><option>Желтый</option></select></div>
+            <div class="filter-group"><label>Материал</label><select id="filterMaterial"><option value="">Все</option><option>Хлопок</option><option>Полиэстер</option><option>Трикотаж</option><option>Лен</option></select></div>
+            <div class="filter-group"><label>Страна</label><select id="filterCountry"><option value="">Все</option><option>Россия</option><option>Китай</option><option>Бангладеш</option><option>Турция</option><option>Индия</option></select></div>
+            <div class="filter-buttons">
+                <button id="applyFiltersBtn">Применить</button>
+                <button id="resetFiltersBtn" class="btn-secondary">Сброс</button>
+                <button id="toggleSyncBtn" class="btn-secondary">🔄 Режим</button>
+                <button id="resetCatalogBtn" class="btn-reset-catalog">Сбросить каталог</button>
+            </div>
+        </aside>
+        <main><div id="productsContainer" class="products-grid"><div class="no-results">Загрузка...</div></div></main>
+    </div>
+    <div class="form-section">
+        <div class="form-title" style="font-weight: 600; margin-bottom: 0.8rem;">➕ Добавить футболку</div>
+        <form id="addProductForm">
+            <div class="form-grid">
+                <input type="text" id="productName" placeholder="Название *" required>
+                <select id="productSize" required><option value="">Размер *</option><option>S</option><option>M</option><option>L</option><option>XL</option></select>
+                <select id="productColor" required><option value="">Цвет *</option><option>Белый</option><option>Черный</option><option>Синий</option><option>Красный</option><option>Зеленый</option><option>Желтый</option></select>
+                <select id="productMaterial" required><option value="">Материал *</option><option>Хлопок</option><option>Полиэстер</option><option>Трикотаж</option><option>Лен</option></select>
+                <select id="productCountry" required><option value="">Страна *</option><option>Россия</option><option>Китай</option><option>Бангладеш</option><option>Турция</option><option>Индия</option></select>
+                <select id="productBadge"><option value="">Бейдж</option><option value="Хит">🔥 Хит</option><option value="Новинка">✨ Новинка</option></select>
+                <input type="number" id="productPrice" placeholder="Цена (₽) *" required step="100" min="100">
+                <input type="text" id="productImage" placeholder="URL картинки">
+            </div>
+            <button type="submit" style="width:100%">Добавить</button>
+            <div id="formMessage" class="status-message" style="margin-top: 0.8rem; display: none;"></div>
+        </form>
+    </div>
+    <footer>Устанавливаемое PWA • Работает офлайн • Кнопка «Сбросить каталог» восстанавливает 12 товаров</footer>
+</div>
+<div id="cartModal" class="cart-modal">
+    <div class="cart-modal-content">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+            <span style="font-weight: bold;">🛒 Корзина</span>
+            <span id="cartCloseBtn" style="font-size: 1.5rem; cursor: pointer;">&times;</span>
+        </div>
+        <div id="cartItemsList"></div>
+        <div id="cartTotal" style="text-align: right; font-weight: bold; margin-top: 1rem;"></div>
+        <button id="checkoutBtn" style="width:100%; margin-top: 1rem; background: #22c55e;">Оформить заказ</button>
+    </div>
+</div>
+<script>
+    // ---------- Глобальные данные ----------
+    let tshirtsDatabase = [];
+    let useFirebase = true;
+    let firebaseInitialized = false;
+    let db = null;
+    let currentUnsubscribe = null;
+    let cart = JSON.parse(localStorage.getItem('shoppingCart')) || { items: [] };
+    
+    function saveCart() { localStorage.setItem('shoppingCart', JSON.stringify(cart)); updateCartUI(); }
+    function updateCartUI() {
+        const count = cart.items.reduce((s,i) => s + i.quantity, 0);
+        document.getElementById('cartCount').innerText = count;
+        renderCartModal();
+    }
+    function addToCart(product) {
+        const existing = cart.items.find(i => i.id == product.id);
+        if (existing) existing.quantity++;
+        else cart.items.push({ id: product.id, name: product.name, price: product.price, quantity: 1, image: product.image });
+        saveCart();
+        showToast(`✅ ${product.name} в корзине`);
+    }
+    function removeFromCart(id) { cart.items = cart.items.filter(i => i.id != id); saveCart(); }
+    function updateQuantity(id, delta) {
+        const item = cart.items.find(i => i.id == id);
+        if (item) { item.quantity += delta; if (item.quantity <= 0) removeFromCart(id); else saveCart(); }
+    }
+    function getCartTotal() { return cart.items.reduce((s,i) => s + i.price * i.quantity, 0); }
+    function clearCart() { cart.items = []; saveCart(); showToast("🧾 Заказ оформлен! Спасибо!"); renderCartModal(); }
+    function renderCartModal() {
+        const container = document.getElementById('cartItemsList');
+        if (!container) return;
+        if (cart.items.length === 0) { container.innerHTML = '<p style="text-align:center">Корзина пуста</p>'; document.getElementById('cartTotal').innerHTML = 'Итого: 0 ₽'; return; }
+        container.innerHTML = cart.items.map(item => `
+            <div class="cart-item">
+                <div><strong>${escapeHtml(item.name)}</strong><br>${item.price} ₽ × ${item.quantity}</div>
+                <div class="cart-item-controls">
+                    <button data-cart-id="${item.id}" data-delta="-1">-</button>
+                    <span>${item.quantity}</span>
+                    <button data-cart-id="${item.id}" data-delta="1">+</button>
+                    <button data-cart-id="${item.id}" data-remove="1">🗑️</button>
+                </div>
+            </div>
+        `).join('');
+        document.getElementById('cartTotal').innerHTML = `Итого: ${getCartTotal()} ₽`;
+        document.querySelectorAll('[data-cart-id]').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const id = btn.getAttribute('data-cart-id');
+                if (btn.hasAttribute('data-remove')) removeFromCart(id);
+                else { const delta = parseInt(btn.getAttribute('data-delta')); updateQuantity(id, delta); }
+                renderCartModal();
+            });
+        });
+    }
+    function showToast(msg) {
+        const toast = document.createElement('div'); toast.className = 'toast'; toast.innerText = msg;
+        document.body.appendChild(toast);
+        setTimeout(() => toast.remove(), 2000);
+    }
+    
+    // ---------- НОВЫЕ ЗАБИВОЧНЫЕ ФУТБОЛКИ (12 штук) ----------
+    const defaultProducts = [
+        { id: "local1", name: "Классическая белая", size: "M", color: "Белый", material: "Хлопок", country: "Россия", badge: "Новинка", price: 1990, image: "" },
+        { id: "local2", name: "Спортивная синяя", size: "L", color: "Синий", material: "Полиэстер", country: "Китай", badge: "Хит", price: 2490, image: "" },
+        { id: "local3", name: "Черная минималистичная", size: "S", color: "Черный", material: "Трикотаж", country: "Турция", badge: "", price: 1790, image: "" },
+        { id: "local4", name: "Красная летняя", size: "XL", color: "Красный", material: "Хлопок", country: "Бангладеш", badge: "Хит", price: 2190, image: "" },
+        { id: "local5", name: "Оверсайз серая", size: "L", color: "Белый", material: "Хлопок", country: "Россия", badge: "", price: 2390, image: "" },
+        { id: "local6", name: "Зеленая поло", size: "M", color: "Зеленый", material: "Лен", country: "Индия", badge: "Новинка", price: 2990, image: "" },
+        { id: "local7", name: "Желтый худи-футболка", size: "XL", color: "Желтый", material: "Трикотаж", country: "Турция", badge: "Хит", price: 2690, image: "" },
+        { id: "local8", name: "Синяя с принтом", size: "S", color: "Синий", material: "Хлопок", country: "Россия", badge: "", price: 1890, image: "" },
+        { id: "local9", name: "Белая винтажная", size: "L", color: "Белый", material: "Хлопок", country: "Китай", badge: "Новинка", price: 2090, image: "" },
+        { id: "local10", name: "Черная с лого", size: "M", color: "Черный", material: "Полиэстер", country: "Бангладеш", badge: "Хит", price: 2590, image: "" },
+        { id: "local11", name: "Красная кардиган", size: "XL", color: "Красный", material: "Трикотаж", country: "Индия", badge: "", price: 2790, image: "" },
+        { id: "local12", name: "Зеленая базовая", size: "S", color: "Зеленый", material: "Лен", country: "Турция", badge: "Новинка", price: 2290, image: "" }
+    ];
+    
+    function getTshirtSvg(colorName) {
+        const colorMap = { "Белый": "#f0f0f0", "Черный": "#333", "Синий": "#3b82f6", "Красный": "#ef4444", "Зеленый": "#22c55e", "Желтый": "#facc15" };
+        const fill = colorMap[colorName] || "#ccc";
+        return `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='${fill}'/%3E%3Cpath d='M30,40 L70,40 L65,75 L35,75 Z' fill='white' opacity='0.8'/%3E%3C/svg%3E`;
+    }
+    function displayProducts(products) {
+        const container = document.getElementById('productsContainer');
+        if (!products.length) { container.innerHTML = `<div class="no-results">😕 Ничего не найдено</div>`; return; }
+        container.innerHTML = products.map(p => {
+            const imgSrc = p.image && p.image.trim() ? p.image : getTshirtSvg(p.color);
+            const badgeHtml = p.badge ? `<span class="badge ${p.badge === 'Хит' ? 'hot' : 'new'}">${p.badge}</span>` : '';
+            return `
+                <div class="product-card" data-id="${p.id}">
+                    <button class="delete-btn" data-id="${p.id}">🗑️</button>
+                    <div class="card-image"><img src="${imgSrc}" alt="${escapeHtml(p.name)}"></div>
+                    <div class="card-content">
+                        <div class="card-title">${escapeHtml(p.name)} ${badgeHtml}</div>
+                        <div class="details"><span>📏 ${p.size}</span><span>🎨 ${p.color}</span><span>🧵 ${p.material}</span><span>🌍 ${p.country}</span></div>
+                        <div class="price">${p.price} ₽</div>
+                        <div class="card-buttons"><button class="buy-btn" data-id="${p.id}">Купить</button></div>
+                    </div>
+                </div>
+            `;
+        }).join('');
+        document.querySelectorAll('.delete-btn').forEach(btn => btn.addEventListener('click', async (e) => { e.stopPropagation(); if(confirm('Удалить товар?')) await deleteProductById(btn.getAttribute('data-id')); }));
+        document.querySelectorAll('.buy-btn').forEach(btn => btn.addEventListener('click', (e) => { e.stopPropagation(); const p = tshirtsDatabase.find(x => x.id == btn.getAttribute('data-id')); if(p) addToCart(p); }));
+        document.querySelectorAll('.product-card').forEach(card => card.addEventListener('click', (e) => { if(e.target.classList.contains('delete-btn')||e.target.classList.contains('buy-btn')) return; const p = tshirtsDatabase.find(x => x.id == card.getAttribute('data-id')); if(p) alert(`📋 ${p.name}\n${p.size} | ${p.color} | ${p.material} | ${p.country}\nЦена: ${p.price} ₽`); }));
+    }
+    async function deleteProductById(id) {
+        if (useFirebase && firebaseInitialized && db) {
+            try { const { deleteDoc, doc } = await import("https://www.gstatic.com/firebasejs/9.22.1/firebase-firestore.js"); await deleteDoc(doc(db, "tshirts", id)); showMessage("Удалено из облака", "success"); } catch(e) { removeFromLocalArray(id); showMessage("Ошибка, удалено локально", "error"); }
+        } else { removeFromLocalArray(id); showMessage("Удалено локально", "success"); }
+    }
+    function removeFromLocalArray(id) { tshirtsDatabase = tshirtsDatabase.filter(p => p.id != id); saveToLocalStorage(); applyFilters(); }
+    function applyFilters() {
+        const size = document.getElementById('filterSize').value;
+        const color = document.getElementById('filterColor').value;
+        const material = document.getElementById('filterMaterial').value;
+        const country = document.getElementById('filterCountry').value;
+        const filtered = tshirtsDatabase.filter(p => (!size || p.size===size) && (!color || p.color===color) && (!material || p.material===material) && (!country || p.country===country));
+        displayProducts(filtered);
+    }
+    function resetFilters() { document.getElementById('filterSize').value = ''; document.getElementById('filterColor').value = ''; document.getElementById('filterMaterial').value = ''; document.getElementById('filterCountry').value = ''; applyFilters(); }
+    function escapeHtml(str) { if(!str) return ''; return str.replace(/[&<>]/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;'})[m]); }
+    
+    // ---------- ФУНКЦИЯ СБРОСА КАТАЛОГА (принудительно 12 товаров) ----------
+    async function resetCatalogToDefault() {
+        if (!confirm("ВНИМАНИЕ! Это действие заменит весь каталог на начальные 12 товаров. Все добавленные вами товары будут удалены. Продолжить?")) return;
+        if (useFirebase && firebaseInitialized && db) {
+            // Если в облачном режиме – нужно удалить все документы и залить defaultProducts
+            try {
+                const { collection, getDocs, deleteDoc, doc, addDoc } = await import("https://www.gstatic.com/firebasejs/9.22.1/firebase-firestore.js");
+                const colRef = collection(db, "tshirts");
+                const snapshot = await getDocs(colRef);
+                // Удаляем все существующие документы
+                for (const docSnap of snapshot.docs) {
+                    await deleteDoc(doc(db, "tshirts", docSnap.id));
+                }
+                // Добавляем 12 новых товаров (без id, пусть Firebase сам генерирует)
+                for (const prod of defaultProducts) {
+                    const { id, ...prodWithoutId } = prod;
+                    await addDoc(colRef, prodWithoutId);
+                }
+                showMessage("Каталог сброшен к 12 товарам (облако)", "success");
+                // Данные обновятся через onSnapshot автоматически
+            } catch(e) {
+                console.error(e);
+                showMessage("Ошибка сброса в облаке, выполняю локальный сброс", "error");
+                resetLocalCatalog();
+            }
+        } else {
+            resetLocalCatalog();
+        }
+    }
+    
+    function resetLocalCatalog() {
+        tshirtsDatabase = JSON.parse(JSON.stringify(defaultProducts)); // полная копия
+        saveToLocalStorage();
+        applyFilters();
+        showMessage("Каталог сброшен к 12 начальным товарам (локально)", "success");
+    }
+    
+    // ---------- Firebase config (опционально) ----------
+    const firebaseConfig = {
+  apiKey: "AIzaSyC-yGtsHWgYWistUj1W2Q_NA0QlahBb0to",
+  authDomain: "tshirt-shop-620cf.firebaseapp.com",
+  projectId: "tshirt-shop-620cf",
+  storageBucket: "tshirt-shop-620cf.firebasestorage.app",
+  messagingSenderId: "731781714220",
+  appId: "1:731781714220:web:529369465f2e4a244f1c89",
+  measurementId: "G-M4WVJBGRCY"
+};
+    async function initFirebase() {
+        if (!firebaseConfig.apiKey) { useFirebase = false; loadLocalData(); return; }
+        try {
+            const { initializeApp } = await import("https://www.gstatic.com/firebasejs/9.22.1/firebase-app.js");
+            const { getFirestore, collection, onSnapshot } = await import("https://www.gstatic.com/firebasejs/9.22.1/firebase-firestore.js");
+            const app = initializeApp(firebaseConfig);
+            db = getFirestore(app);
+            const colRef = collection(db, "tshirts");
+            if (currentUnsubscribe) currentUnsubscribe();
+            currentUnsubscribe = onSnapshot(colRef, (snapshot) => {
+                const products = [];
+                snapshot.forEach(doc => products.push({ id: doc.id, ...doc.data() }));
+                if (products.length) tshirtsDatabase = products;
+                else if (!tshirtsDatabase.length) loadLocalData();
+                saveToLocalStorage();
+                applyFilters();
+                firebaseInitialized = true; useFirebase = true;
+                document.getElementById('toggleSyncBtn').innerHTML = '☁️ Облако';
+            }, () => { useFirebase = false; loadLocalData(); });
+        } catch(e) { useFirebase = false; loadLocalData(); }
+    }
+    function loadLocalData() {
+        const stored = localStorage.getItem("tshirts_catalog");
+        if (stored) {
+            try { 
+                const parsed = JSON.parse(stored);
+                // Если в localStorage меньше 10 товаров (явно старые данные), перезаписываем дефолтными
+                if (parsed.length < 10) {
+                    tshirtsDatabase = JSON.parse(JSON.stringify(defaultProducts));
+                    saveToLocalStorage();
+                } else {
+                    tshirtsDatabase = parsed;
+                }
+            } catch(e) { tshirtsDatabase = JSON.parse(JSON.stringify(defaultProducts)); }
+        } else {
+            tshirtsDatabase = JSON.parse(JSON.stringify(defaultProducts));
+        }
+        if (!tshirtsDatabase.length) tshirtsDatabase = JSON.parse(JSON.stringify(defaultProducts));
+        applyFilters();
+        document.getElementById('toggleSyncBtn').innerHTML = '💾 Локально';
+    }
+    function saveToLocalStorage() { localStorage.setItem("tshirts_catalog", JSON.stringify(tshirtsDatabase)); }
+    async function addProduct(productData) {
+        if (useFirebase && firebaseInitialized && db) {
+            try { const { addDoc, collection } = await import("https://www.gstatic.com/firebasejs/9.22.1/firebase-firestore.js"); await addDoc(collection(db, "tshirts"), productData); showMessage("Добавлено в облако", "success"); } catch(e) { addToLocal(productData); showMessage("Ошибка, сохранено локально", "error"); }
+        } else { addToLocal(productData); showMessage("Сохранено локально", "success"); }
+    }
+    function addToLocal(productData) { const newId = "local_"+Date.now(); tshirtsDatabase.push({ id: newId, ...productData }); saveToLocalStorage(); applyFilters(); }
+    function showMessage(msg, type) { const div = document.getElementById('formMessage'); div.textContent = msg; div.style.display = 'block'; div.className = `status-message status-${type}`; setTimeout(() => div.style.display = 'none', 3000); }
+    function toggleSyncMode() { if(currentUnsubscribe) currentUnsubscribe(); useFirebase = !useFirebase; if(useFirebase && firebaseConfig.apiKey) initFirebase(); else { useFirebase = false; loadLocalData(); } }
+    
+    // Обработчики UI
+    document.getElementById('addProductForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const name = document.getElementById('productName').value.trim();
+        const size = document.getElementById('productSize').value;
+        const color = document.getElementById('productColor').value;
+        const material = document.getElementById('productMaterial').value;
+        const country = document.getElementById('productCountry').value;
+        const badge = document.getElementById('productBadge').value;
+        const price = parseInt(document.getElementById('productPrice').value);
+        const image = document.getElementById('productImage').value.trim();
+        if (!name || !size || !color || !material || !country || !price) { showMessage("Заполните все поля!", "error"); return; }
+        await addProduct({ name, size, color, material, country, badge, price, image });
+        document.getElementById('addProductForm').reset();
+        if(!useFirebase) applyFilters();
+    });
+    document.getElementById('applyFiltersBtn').addEventListener('click', applyFilters);
+    document.getElementById('resetFiltersBtn').addEventListener('click', resetFilters);
+    document.getElementById('toggleSyncBtn').addEventListener('click', toggleSyncMode);
+    document.getElementById('resetCatalogBtn').addEventListener('click', resetCatalogToDefault);
+    
+    // Корзина модалка
+    const cartModal = document.getElementById('cartModal');
+    document.getElementById('cartIcon').addEventListener('click', () => { renderCartModal(); cartModal.style.display = 'flex'; });
+    document.getElementById('cartCloseBtn').addEventListener('click', () => cartModal.style.display = 'none');
+    window.onclick = (e) => { if (e.target === cartModal) cartModal.style.display = 'none'; };
+    document.getElementById('checkoutBtn').addEventListener('click', () => { clearCart(); cartModal.style.display = 'none'; });
+    
+    // Регистрация Service Worker (PWA)
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+            navigator.serviceWorker.register('sw.js').then(reg => console.log('SW registered:', reg)).catch(err => console.log('SW failed:', err));
+        });
+    }
+    
+    // Запуск
+    window.addEventListener('DOMContentLoaded', async () => {
+        if (firebaseConfig.apiKey) await initFirebase();
+        else { useFirebase = false; loadLocalData(); }
+        updateCartUI();
+    });
+</script>
+</body>
+</html>
